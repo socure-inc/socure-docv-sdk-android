@@ -28,7 +28,10 @@ jobs:
 
   sync-to-socure-inc:
     if: github.ref_name == 'main'
-    uses: commercial/common-ci-cd-workflows/.github/workflows/global-sync-to-socure-inc-repos.yml@main
+    uses: commercial/common-ci-cd-workflows/.github/workflows/global-sync-to-socure-inc-with-exclude.yml@main
     with:
       target_repo: socure-inc/socure-docv-sdk-android
+      # Internal-only: local development targets and their docs stay on GHE. The sync removes them from
+      # every commit it pushes, so they never appear in the public repository's history.
+      exclude_paths: 'INTERNAL_README.md Makefile'
     secrets: inherit
