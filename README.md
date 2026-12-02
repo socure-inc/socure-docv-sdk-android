@@ -522,7 +522,9 @@ After the consumer finishes the document capture and upload process, RiskOS resu
 ```bash
 curl --request GET \
 --url 'https://riskos.socure.com/api/evaluation/YOUR_EVAL_ID' \
---header 'authorization: Bearer YOUR_API_KEY'
+--header 'accept: application/json' \
+--header 'authorization: Bearer YOUR_API_KEY' \
+--header 'X-API-Version: 2025-01-01.orion'
 ```
 
 Both methods return the same result schema. Match the `eval_id` to the evaluation that you stored, then route the consumer on the top-level workflow `decision` (`ACCEPT`, `REJECT`, or `REVIEW`). Do not route on the nested DocV module decision (`documentVerification.decision.value`).

@@ -118,6 +118,25 @@ class EvaluationApiTest {
     }
 
     @Test
+    fun `given a SocureDocRequest enrichment without response data, when reading the token, then it is null`() {
+        val response = gson.fromJson(
+            """
+            {
+              "eval_id": "test-eval-id",
+              "data_enrichments": [
+                { "enrichment_provider": "SocureDocRequest", "status_code": 500, "response": {} }
+              ]
+            }
+            """,
+            EvaluationResponse::class.java
+        )
+
+        val token = response.docvTransactionToken()
+
+        assertNull(token)
+    }
+
+    @Test
     fun `given the debug logging interceptor, when a request is logged, then the Authorization value is redacted`() {
         val logLines = mutableListOf<String>()
         val client = OkHttpClient.Builder()
