@@ -53,13 +53,12 @@ class EvaluationApiTest {
     }
 
     @Test
-    fun `given a RiskOS API key, when building headers, then the key is a Bearer token with API version v2`() {
+    fun `given a RiskOS API key, when building headers, then the key is sent as a Bearer token`() {
         val headers = riskOsHeaders("test-api-key")
 
         val expected = mapOf(
             "Content-Type" to "application/json",
-            "Authorization" to "Bearer test-api-key",
-            "version" to "v2"
+            "Authorization" to "Bearer test-api-key"
         )
         assertEquals(expected, headers)
     }

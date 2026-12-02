@@ -20,7 +20,6 @@ private const val RISKOS_PRODUCTION_URL = "https://riskos.socure.com/"
 // RiskOS API keys are environment-specific. Use RISKOS_PRODUCTION_URL with a production API key.
 private const val BASE_URL = RISKOS_SANDBOX_URL
 
-private const val RISKOS_API_VERSION = "v2"
 private const val DOC_REQUEST_PROVIDER = "SocureDocRequest"
 
 fun evaluation(): EvaluationService {
@@ -41,8 +40,7 @@ interface EvaluationService {
 
 fun riskOsHeaders(apiKey: String): Map<String, String> = mapOf(
     "Content-Type" to "application/json",
-    "Authorization" to "Bearer $apiKey",
-    "version" to RISKOS_API_VERSION
+    "Authorization" to "Bearer $apiKey"
 )
 
 fun docvEvaluationRequest(
