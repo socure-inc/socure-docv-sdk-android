@@ -696,7 +696,7 @@ The Gradle wrapper (Gradle 8.14.3) is included in `sample-app/`, so you don't ne
 
 ## Run tests
 
-The sample app has JVM unit tests for its RiskOS Evaluation client in `sample-app/app/src/test/`. They check the request body and headers, how the `docvTransactionToken` is read from the response, and that debug logs do not show the API key. They need no device, keys, or network access. Run them from the `sample-app/` directory:
+The sample app has JVM unit tests for its RiskOS Evaluation client in `sample-app/app/src/test/`. They check the request body and headers, how the `docvTransactionToken` is read from the response, and that debug logs show neither the API key nor the request and response bodies. They need no device, keys, or network access. Run them from the `sample-app/` directory:
 
 ```bash
 ./gradlew test

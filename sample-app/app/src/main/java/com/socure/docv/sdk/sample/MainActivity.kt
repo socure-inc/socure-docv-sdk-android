@@ -55,8 +55,7 @@ class MainActivity : AppCompatActivity() {
                         docvEvaluationRequest(
                             id = UUID.randomUUID().toString(),
                             workflow = WORKFLOW_NAME,
-                            timestamp = evaluationTimestamp(),
-                            useCaseKey = "socure_default"
+                            timestamp = evaluationTimestamp()
                         )
                     )
                     .docvTransactionToken()

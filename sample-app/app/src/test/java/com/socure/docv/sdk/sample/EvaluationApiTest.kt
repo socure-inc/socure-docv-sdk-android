@@ -6,6 +6,7 @@ import java.util.Date
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -24,8 +25,7 @@ class EvaluationApiTest {
         val request = docvEvaluationRequest(
             id = "test-eval-1",
             workflow = "test_workflow",
-            timestamp = "2025-01-08T14:57:42.089Z",
-            useCaseKey = "socure_default"
+            timestamp = "2025-01-08T14:57:42.089Z"
         )
 
         val json = JsonParser.parseString(gson.toJson(request)).asJsonObject
@@ -36,13 +36,7 @@ class EvaluationApiTest {
               "id": "test-eval-1",
               "workflow": "test_workflow",
               "timestamp": "2025-01-08T14:57:42.089Z",
-              "data": {
-                "individual": {
-                  "docv": {
-                    "config": { "use_case_key": "socure_default", "language": "auto" }
-                  }
-                }
-              }
+              "data": { "individual": { "docv": {} } }
             }
             """
         )
@@ -59,11 +53,15 @@ class EvaluationApiTest {
     }
 
     @Test
-    fun `given a RiskOS API key, when building headers, then the key is a Bearer token with a pinned API version`() {
+    fun `given a RiskOS API key, when building headers, then the key is a Bearer token with API version v2`() {
         val headers = riskOsHeaders("test-api-key")
 
-        assertEquals("Bearer test-api-key", headers["Authorization"])
-        assertEquals("2025-01-01.orion", headers["X-API-Version"])
+        val expected = mapOf(
+            "Content-Type" to "application/json",
+            "Authorization" to "Bearer test-api-key",
+            "version" to "v2"
+        )
+        assertEquals(expected, headers)
     }
 
     @Test
@@ -134,6 +132,32 @@ class EvaluationApiTest {
         val token = response.docvTransactionToken()
 
         assertNull(token)
+    }
+
+    @Test
+    fun `given the debug logging interceptor, when a request with a body is logged, then the body is not logged`() {
+        val logLines = mutableListOf<String>()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(debugLoggingInterceptor { logLines += it })
+            // Answers in place of the server, so no request leaves the test.
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(201)
+                    .message("Created")
+                    .body("""{"eval_id":"test-response-marker"}""".toResponseBody())
+                    .build()
+            }
+            .build()
+        val request = Request.Builder()
+            .url("https://riskos.sandbox.socure.com/api/evaluation")
+            .post("""{"given_name":"test-request-marker"}""".toRequestBody())
+            .build()
+
+        client.newCall(request).execute().close()
+
+        assertFalse(logLines.any { it.contains("test-request-marker") || it.contains("test-response-marker") })
     }
 
     @Test

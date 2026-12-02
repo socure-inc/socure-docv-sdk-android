@@ -20,7 +20,7 @@ private const val RISKOS_PRODUCTION_URL = "https://riskos.socure.com/"
 // RiskOS API keys are environment-specific. Use RISKOS_PRODUCTION_URL with a production API key.
 private const val BASE_URL = RISKOS_SANDBOX_URL
 
-private const val RISKOS_API_VERSION = "2025-01-01.orion"
+private const val RISKOS_API_VERSION = "v2"
 private const val DOC_REQUEST_PROVIDER = "SocureDocRequest"
 
 fun evaluation(): EvaluationService {
@@ -40,27 +40,22 @@ interface EvaluationService {
 }
 
 fun riskOsHeaders(apiKey: String): Map<String, String> = mapOf(
+    "Content-Type" to "application/json",
     "Authorization" to "Bearer $apiKey",
-    "X-API-Version" to RISKOS_API_VERSION,
-    "accept" to "application/json",
-    "content-type" to "application/json"
+    "version" to RISKOS_API_VERSION
 )
 
 fun docvEvaluationRequest(
     id: String,
     workflow: String,
-    timestamp: String,
-    useCaseKey: String,
-    language: String = "auto"
+    timestamp: String
 ) = EvaluationRequest(
     id = id,
     workflow = workflow,
     timestamp = timestamp,
     data = EvaluationRequest.Data(
         individual = EvaluationRequest.Individual(
-            docv = EvaluationRequest.Docv(
-                config = EvaluationRequest.Config(useCaseKey = useCaseKey, language = language)
-            )
+            docv = EvaluationRequest.Docv()
         )
     )
 )
@@ -82,7 +77,9 @@ data class EvaluationRequest(
 
     data class Individual(val docv: Docv)
 
-    data class Docv(val config: Config)
+    // An empty docv object uses the Capture App flow marked Default in RiskOS. To choose another flow
+    // or a fixed language, set config.
+    data class Docv(val config: Config? = null)
 
     data class Config(
         @SerializedName("use_case_key") val useCaseKey: String,
