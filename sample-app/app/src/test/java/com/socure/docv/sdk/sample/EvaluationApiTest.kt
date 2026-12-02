@@ -95,6 +95,51 @@ class EvaluationApiTest {
     }
 
     @Test
+    fun `given another enrichment whose response data is not an object, when reading the token, then it is still found`() {
+        val response = gson.fromJson(
+            """
+            {
+              "data_enrichments": [
+                { "enrichment_provider": "Vendor", "response": { "data": [] } },
+                { "enrichment_provider": "Vendor", "response": "raw vendor text" },
+                {
+                  "enrichment_provider": "SocureDocRequest",
+                  "response": { "data": { "docvTransactionToken": "test-docv-token" } }
+                }
+              ]
+            }
+            """,
+            EvaluationResponse::class.java
+        )
+
+        val token = response.docvTransactionToken()
+
+        assertEquals("test-docv-token", token)
+    }
+
+    @Test
+    fun `given two SocureDocRequest enrichments where only the second has a token, when reading the token, then the second is used`() {
+        val response = gson.fromJson(
+            """
+            {
+              "data_enrichments": [
+                { "enrichment_provider": "SocureDocRequest", "status_code": 500, "response": { "data": null } },
+                {
+                  "enrichment_provider": "SocureDocRequest",
+                  "response": { "data": { "docvTransactionToken": "test-docv-token" } }
+                }
+              ]
+            }
+            """,
+            EvaluationResponse::class.java
+        )
+
+        val token = response.docvTransactionToken()
+
+        assertEquals("test-docv-token", token)
+    }
+
+    @Test
     fun `given a response without a SocureDocRequest enrichment, when reading the token, then it is null`() {
         val response = gson.fromJson(
             """

@@ -1,5 +1,8 @@
 package com.socure.docv.sdk.sample
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,8 +83,8 @@ data class EvaluationRequest(
     data class Docv(val config: Config? = null)
 
     data class Config(
-        @SerializedName("use_case_key") val useCaseKey: String,
-        val language: String
+        @SerializedName("use_case_key") val useCaseKey: String? = null,
+        val language: String? = null
     )
 }
 
@@ -94,17 +97,19 @@ data class EvaluationResponse(
 
     // Match on enrichment_provider: enrichment_name can differ between workflows.
     fun docvTransactionToken(): String? = dataEnrichments
-        ?.firstOrNull { it.enrichmentProvider == DOC_REQUEST_PROVIDER }
-        ?.response?.data?.docvTransactionToken
+        ?.filter { it.enrichmentProvider == DOC_REQUEST_PROVIDER }
+        ?.firstNotNullOfOrNull { it.response.docvTransactionToken() }
 
     data class DataEnrichment(
         @SerializedName("enrichment_provider") val enrichmentProvider: String?,
-        val response: EnrichmentResponse?
+        // Raw JSON: each enrichment returns its own vendor's response shape, which may not be an object.
+        val response: JsonElement?
     )
+}
 
-    data class EnrichmentResponse(val data: DocRequestData?)
-
-    data class DocRequestData(val docvTransactionToken: String?)
+private fun JsonElement?.docvTransactionToken(): String? {
+    val data = (this as? JsonObject)?.get("data") as? JsonObject
+    return (data?.get("docvTransactionToken") as? JsonPrimitive)?.asString
 }
 
 fun debugLoggingInterceptor(
