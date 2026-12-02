@@ -19,13 +19,15 @@ import com.socure.docv.capturesdk.api.SocureDocVContext
 import com.socure.docv.capturesdk.api.SocureSdk
 import com.socure.docv.capturesdk.common.utils.SocureDocVFailure
 import com.socure.docv.capturesdk.common.utils.SocureDocVSuccess
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "MainActivity"
-private const val ID_PLUS_KEY = "YOUR_ID_PLUS_KEY"
+private const val RISKOS_API_KEY = "YOUR_RISKOS_API_KEY"
 private const val PUBLIC_KEY = "YOUR_PUBLIC_KEY"
+private const val WORKFLOW_NAME = "YOUR_WORKFLOW_NAME"
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,21 +49,23 @@ class MainActivity : AppCompatActivity() {
     private fun launchSocureSdk() {
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
-                transaction()
-                    .createTransaction(
-                        createHeaderMap(),
-                        TransactionRequest(
-                            config = TransactionRequest.TransactionConfig(
-                                useCaseKey = "socure_default"
-                            ),
+                evaluation()
+                    .createEvaluation(
+                        riskOsHeaders(RISKOS_API_KEY),
+                        docvEvaluationRequest(
+                            id = UUID.randomUUID().toString(),
+                            workflow = WORKFLOW_NAME,
+                            timestamp = evaluationTimestamp()
                         )
                     )
-            }.onSuccess {
+                    .docvTransactionToken()
+                    ?: error("No docvTransactionToken in the evaluation response")
+            }.onSuccess { docvTransactionToken ->
                 startForResult.launch(
                     SocureSdk.getIntent(
                         this@MainActivity,
                         SocureDocVContext(
-                            it.data.docvTransactionToken,
+                            docvTransactionToken,
                             PUBLIC_KEY,
                             false,
                             null,
@@ -70,6 +74,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             }.onFailure {
+                    Log.e(TAG, "Failed to get transaction token", it)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             this@MainActivity,
@@ -104,14 +109,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-
-    private fun createHeaderMap(): Map<String, String> {
-        val headerMap = mutableMapOf<String, String>()
-        headerMap["Authorization"] = "SocureApiKey".plus(" ")
-            .plus(ID_PLUS_KEY)
-        headerMap["content-type"] = "application/json"
-        return headerMap
-    }
 
     // is camera permission granted
     private fun isCameraPermissionGranted() = ContextCompat.checkSelfPermission(

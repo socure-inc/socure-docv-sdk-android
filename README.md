@@ -1,6 +1,8 @@
 # Predictive DocV Android SDK v5
 
-Learn how to quickly integrate with the Predictive Document Verification (DocV) Android SDK v5.
+Learn how to quickly integrate with the Predictive Document Verification (DocV) Android SDK v5 using RiskOS™.
+
+>Note: This guide describes the RiskOS integration. If you are an existing ID+ customer, see [Existing ID+ customers](#existing-id-customers).
 
 ## Table of Contents
 
@@ -11,12 +13,13 @@ Learn how to quickly integrate with the Predictive Document Verification (DocV) 
   - [Using the Device SDK independently](#using-the-device-sdk-independently)
   - [16KB page support](#16kb-page-support)
 - [Step 1: Generate a transaction token](#step-1-generate-a-transaction-token-and-configure-the-capture-app)
-  - [Call the Document Request endpoint](#call-the-document-request-endpoint)
+  - [Call the Evaluation endpoint](#call-the-evaluation-endpoint)
 - [Step 2: Add the DocV Android SDK](#step-2-add-the-docv-android-sdk)
   - [Camera and file permissions](#camera-and-file-permissions)
   - [Initialize and launch the SDK](#initialize-and-launch-the-sdk)
   - [Handle the response](#handle-the-response)
-- [Step 3: Fetch the verification results](#step-3-fetch-the-verification-results)
+- [Step 3: Receive the verification results](#step-3-receive-the-verification-results)
+- [Existing ID+ customers](#existing-id-customers)
 - [External dependencies](#external-dependencies)
 - [Run the sample app locally](#run-the-sample-app-locally)
 - [Run tests](#run-tests)
@@ -25,9 +28,9 @@ Learn how to quickly integrate with the Predictive Document Verification (DocV) 
 
 Before you begin, ensure you have the following: 
 
-- Get a valid [ID+ key from Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/id-plus-keys) to authenticate API requests.
-- Get a valid [SDK key from Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/sdk-keys) to initialize and authenticate the DocV Android SDK.
-- Add your IP address to the [allowlist in Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/allowlist).
+- Configure a DocV workflow and decision logic in [RiskOS DocV setup](https://help.socure.com/riskos/docs/docv-riskos-setup). The Evaluation endpoint cannot return a transaction token until DocV is set up in your workflow.
+- Get a valid API key and SDK key from the **API & SDK Keys** page of the **Developer Workbench** in RiskOS ([Sandbox](https://riskos.sandbox.socure.com/developers/key-management), [Production](https://riskos.socure.com/developers/key-management)). Use the API key to authenticate API requests, and the SDK key to initialize and authenticate the DocV Android SDK. Keys are specific to an environment. For details, see [Authentication](https://help.socure.com/riskos/docs/integration-guide-authentication).
+- (Optional) Add your IP address to the [allowlist](https://help.socure.com/riskos/docs/ip-filtering) in RiskOS.
 - Check that your development environment meets the following requirements:
   - Android SDK Version 23 (OS Version 6) and later
 
@@ -255,55 +258,88 @@ Beginning with Android DocV SDK v5.1.1, support for **16KB memory pages** is inc
 
 ## Step 1: Generate a transaction token and configure the Capture App
 
-To initiate the verification process, generate a transaction token (`docvTransactionToken`) by calling the Document Request endpoint v5. We strongly recommend that customers generate this token via a server-to-server API call and then pass it to the DocV SDK to ensure the security of their API key and any data they send to Socure. 
+To initiate the verification process, generate a transaction token (`docvTransactionToken`) by calling the RiskOS Evaluation endpoint. We strongly recommend that customers generate this token via a server-to-server API call and then pass it to the DocV SDK to ensure the security of their API key and any data they send to Socure. 
 
-### Call the Document Request endpoint
+### Call the Evaluation endpoint
 
-1. From your backend, make a `POST` request to the [`/documents/request`](https://developer.socure.com/reference#tag/Predictive-Document-Verification/operation/DocumentRequestV5) endpoint specifying the following information in the `config` object:
+1. From your backend, make a `POST` request to the [`/api/evaluation`](https://help.socure.com/riskos/reference/postevaluation) endpoint. Use the endpoint for your environment:
+
+| Environment | Endpoint                                           |
+|-------------|----------------------------------------------------|
+| Sandbox     | `https://riskos.sandbox.socure.com/api/evaluation` |
+| Production  | `https://riskos.socure.com/api/evaluation`         |
+
+Send your RiskOS API key as a Bearer token in the `Authorization` header. An empty `docv` object, as in the example below, starts the Capture App flow marked **Default** in RiskOS. To change the flow or the language, add a `config` object to `data.individual.docv` with the following optional fields:
 
 | Parameter   | Required | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `language`       | Optional     | Determines the language package for the UI text on the Capture App. If you send `auto` as the language parameter, the Capture App uses the device's default language as the language to display the Capture App.  <br/><br/> **Note**: Socure can quickly add support for new language requirements. For more information, contact [support@socure.com](mailto:support@socure.com). |
-| `useCaseKey`     | Optional     | Deploys a customized Capture App flow on a per-transaction basis. Replace the `customer_use_case_key` value with the name of the flow you created in [Admin Dashboard](https://developer.socure.com/docs/sdks/docv/capture-app/customize-capture-app). <br/><br/> - If this field is empty, the Capture App will use the flow marked as **Default** in Admin Dashboard. <br/> - If the value provided is incorrect, the SDK will return an `Invalid Request` error. |
+| `language`       | Optional     | Determines the [language package](https://help.socure.com/riskos/docs/language-options) for the UI text on the Capture App. If you send `auto` as the language parameter, the Capture App uses the device's default language as the language to display the Capture App.  <br/><br/> **Note**: Socure can quickly add support for new language requirements. For more information, contact [support@socure.com](mailto:support@socure.com). |
+| `use_case_key`   | Optional     | Deploys a customized Capture App flow on a per-transaction basis. Replace the `customer_use_case_key` value with the name of the flow you created in [RiskOS](https://help.socure.com/riskos/docs/capture-app). <br/><br/> - If this field is empty, the Capture App will use the flow marked as **Default** in RiskOS. <br/> - If the value provided is incorrect, the SDK will return an `Invalid Request` error. |
 
->Note: We recommend including as much consumer PII in the body of the request as possible to return the most accurate results. 
+```json
+"docv": {
+  "config": {
+    "use_case_key": "customer_use_case_key",
+    "language": "auto"
+  }
+}
+```
+
+The top-level `id` must be unique for each evaluation, because RiskOS treats a request with a reused `id` as a re-run. The `timestamp` must be in RFC 3339 format.
+
+>Note: We recommend including as much consumer PII in `data.individual` as possible to return the most accurate results. For the complete server-to-server flow and the full `docv.config` payload for every flow type, see [DocV Integration](https://help.socure.com/riskos/docs/docv-sdk-integration) in the RiskOS documentation.
+
+The following example creates an evaluation that uses the default flow:
 
 ```bash
-curl --location 'https://service.socure.com/api/5.0/documents/request' \
+curl --location 'https://riskos.socure.com/api/evaluation' \
 --header 'Content-Type: application/json' \
---header 'Authorization: SocureApiKey a182150a-363a-4f4a-xxxx-xxxxxxxxxxxx' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
 --data '{
-  "config": {
-    "useCaseKey": "customer_use_case_key", 
-    ...
-  },
-  "firstName": "Dwayne",
-  "surName": "Denver",
-  "dob": "1975-04-02",
-  "mobileNumber": "+13475550100",
-  "physicalAddress": "200 Key Square St",
-  "physicalAddress2": null,
-  "city": "Brownsville",
-  "state": "TN",
-  "zip": "38012",
-  "country": "US"
+  "workflow": "consumer_onboarding",
+  "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
+  "timestamp": "2026-03-06T14:30:00.000Z",
+  "data": {
+    "individual": {
+      "docv": {}
+    }
+  }
 }'
 ```
 
-2. When you receive the API response, collect the `docvTransactionToken`. This value is required to initialize the DocV Android SDK and fetch the DocV results. 
+2. When you receive the API response, collect the `docvTransactionToken` from the enrichment in the `data_enrichments` array whose `enrichment_provider` is `SocureDocRequest` (`data_enrichments[n].response.data.docvTransactionToken`). This value is required to initialize the DocV Android SDK. Match on `enrichment_provider`, because `enrichment_name` can differ between workflows.
+
+    Also store the `eval_id` in your backend. You need it to match the verification results to this evaluation in [Step 3](#step-3-receive-the-verification-results).
 
 ```json
 {
-  "referenceId": "123ab45d-2e34-46f3-8d17-6f540ae90303",
-    "data": {
-      "eventId": "zoYgIxEZUbXBoocYAnbb5DrT",
-      "customerUserId": "121212",
-      "docvTransactionToken" : "78d1c86d-03a3-4e11-b837-71a31cb44142", 
-      "qrCode": "data:image/png;base64,iVBO......K5CYII=",
-      "url": "https://verify-v2.socure.com/#/t/c5e71062-26d5-478c-8441-b434fcc565d0"
+  "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
+  "workflow": "consumer_onboarding",
+  "eval_id": "500c6b88-9f5c-4d62-9422-163a59a343fe",
+  "decision": "REVIEW",
+  "status": "ON_HOLD",
+  "eval_status": "evaluation_paused",
+  "data_enrichments": [
+    {
+      "enrichment_name": "SocureDocRequest",
+      "enrichment_endpoint": "https://service.socure.com/api/5.0/documents/request",
+      "enrichment_provider": "SocureDocRequest",
+      "status_code": 200,
+      "response": {
+        "data": {
+          "docvTransactionToken": "78d1c86d-03a3-4e11-b837-71a31cb44142",
+          "eventId": "78d1c86d-03a3-4e11-b837-71a31cb44142",
+          "qrcode": "data:image/png;base64,iVBO......K5CYII=",
+          "url": "https://verify.socure.com/#/dv/78d1c86d-03a3-4e11-b837-71a31cb44142"
+        },
+        "referenceId": "aacdc975-0eb8-428d-9954-b42aab67f85f"
+      }
     }
+  ]
 }
 ```
+
+>Note: The `REVIEW` decision in this response is not the final decision. RiskOS pauses the evaluation (`ON_HOLD`, `evaluation_paused`) until the consumer completes the document capture, then resumes it and returns the final decision. See [Step 3](#step-3-receive-the-verification-results). A paused evaluation returns HTTP `201` instead of `200`, so treat both status codes as success.
 
 
 ## Step 2: Add the DocV Android SDK 
@@ -319,11 +355,11 @@ allprojects {
 }
 ```
 
-In your module level `build.gradle` file, add the following Socure DocV SDK dependency. The example uses the latest DocV Android SDK version, `5.7.0`; replace it if you need a different version:
+In your module level `build.gradle` file, add the following Socure DocV SDK dependency. The example uses the latest DocV Android SDK version, `5.7.2`; replace it if you need a different version:
 
 ```gradle
 dependencies {
-    implementation 'com.socure.android:docv-capture:5.7.0'
+    implementation 'com.socure.android:docv-capture:5.7.2'
 }
 ```
 
@@ -401,9 +437,11 @@ The following table lists the arguments passed to the `startForResult.launch` fu
 
 | Parameter                | Type    | Description                                                                                                                                                                                                                                            |
 |--------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `docvTransactionToken`    | String  | The transaction token retrieved from the API response of the [`/documents/request`](https://developer.socure.com/reference#tag/Predictive-Document-Verification/operation/DocumentRequestV5) endpoint. Required to initiate the document verification session. |
-| `SDKKey`                 | String  | The unique SDK key obtained from [Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/sdk-keys) used to authenticate the SDK.                                                                                                      |
+| `docvTransactionToken`    | String  | The transaction token retrieved from the API response of the [`/api/evaluation`](https://help.socure.com/riskos/reference/postevaluation) endpoint. Required to initiate the document verification session. |
+| `SDKKey`                 | String  | The unique SDK key obtained from the **API & SDK Keys** page in RiskOS ([Sandbox](https://riskos.sandbox.socure.com/developers/key-management), [Production](https://riskos.socure.com/developers/key-management)) used to authenticate the SDK.                                                                                                      |
 | `useSocureGov`            | Boolean | A Boolean flag indicating whether to use the GovCloud environment. It defaults to `false`. This is only applicable for customers provisioned in the SocureGov environment.                                                                             |
+
+>Note: Existing ID+ customers use the SDK key from Admin Dashboard and the `docvTransactionToken` from the Document Request endpoint. See [Existing ID+ customers](#existing-id-customers).
 
 
 ### Handle the response
@@ -464,7 +502,126 @@ The following table lists the error values that can be returned by the `SocureDo
 | `UNKNOWN`                       | Unknown error                                               |
 
 
-## Step 3: Fetch the verification results 
+## Step 3: Receive the verification results 
+
+After the consumer finishes the document capture and upload process, RiskOS resumes the paused evaluation and produces the final decision. The `SocureDocVSuccess` result from the SDK only confirms that the images were uploaded. It does not contain the verification decision. Get the results from RiskOS in one of these ways:
+
+- **Webhook (recommended)**: In RiskOS, go to **Developer Workbench > Webhooks** and subscribe to the `evaluation_completed` and `case_notes_added` events. RiskOS sends `evaluation_completed` when the evaluation finishes, and `case_notes_added` as the consumer progresses through the capture. The DocV verification results are in the `data_enrichments` array of the payload. For endpoint setup, see [Configure Webhooks in RiskOS](https://help.socure.com/riskos/docs/webhooks).
+- **GET request**: From your backend, call the [`/api/evaluation/{eval_id}`](https://help.socure.com/riskos/reference/getevaluation) endpoint with the `eval_id` that you stored in [Step 1](#call-the-evaluation-endpoint). Use this method if you cannot host a webhook endpoint, or to reconcile a missed webhook.
+
+```bash
+curl --request GET \
+--url 'https://riskos.socure.com/api/evaluation/YOUR_EVAL_ID' \
+--header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+Both methods return the same result schema. Match the `eval_id` to the evaluation that you stored, then route the consumer on the top-level workflow `decision` (`ACCEPT`, `REJECT`, or `REVIEW`). Do not route on the nested DocV module decision (`documentVerification.decision.value`).
+
+```json
+{
+  "event_type": "evaluation_completed",
+  "event_id": "3b31289c-2d4a-4107-80bc-dda63031d5a0",
+  "event_at": "2025-07-17T01:20:01Z",
+  "data": {
+    "eval_id": "500c6b88-9f5c-4d62-9422-163a59a343fe",
+    "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
+    "workflow": "consumer_onboarding",
+    "eval_status": "evaluation_completed",
+    "decision": "ACCEPT",
+    "status": "CLOSED",
+    "data_enrichments": [
+      {
+        "enrichment_name": "Socure Document Verification",
+        "enrichment_endpoint": "https://service.socure.com/api/5.0/documents/verify",
+        "enrichment_provider": "Socure",
+        "status_code": 200,
+        "response": {
+          "referenceId": "ed6a5077-b272-4a75-8c21-b284e10927cd",
+          "documentVerification": {
+            "decision": {
+              "name": "standard",
+              "value": "accept"
+            },
+            "reasonCodes": [
+              "I831",
+              "I836"
+            ],
+            "documentType": {
+              "type": "Drivers License",
+              "country": "USA",
+              "state": "NY"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+For the full payload, the `case_notes_added` progress events, and decision handling, see [Receive DocV Results](https://help.socure.com/riskos/docs/docv-receive-results) in the RiskOS documentation.
+
+## Existing ID+ customers
+
+This section is only for existing customers who integrated DocV through ID+. If you are starting a new integration, follow the RiskOS steps above.
+
+For ID+ integrations, use the steps below instead of the RiskOS prerequisites, Step 1, and Step 3. [Step 2: Add the DocV Android SDK](#step-2-add-the-docv-android-sdk) is the same for both integrations. The sample app in `sample-app/` demonstrates the RiskOS integration only.
+
+### ID+ prerequisites
+
+- Get a valid [ID+ key from Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/id-plus-keys) to authenticate API requests.
+- Get a valid [SDK key from Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/sdk-keys) to initialize and authenticate the DocV Android SDK.
+- Add your IP address to the [allowlist in Admin Dashboard](https://developer.socure.com/docs/admin-dashboard/developers/allowlist).
+
+### Generate a transaction token with the Document Request endpoint
+
+1. From your backend, make a `POST` request to the [`/documents/request`](https://developer.socure.com/reference#tag/Predictive-Document-Verification/operation/DocumentRequestV5) endpoint specifying the following information in the `config` object:
+
+| Parameter   | Required | Description                                                                                                                                                                                                                                                                                                                                                     |
+|------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `language`       | Optional     | Determines the language package for the UI text on the Capture App. If you send `auto` as the language parameter, the Capture App uses the device's default language as the language to display the Capture App.  <br/><br/> **Note**: Socure can quickly add support for new language requirements. For more information, contact [support@socure.com](mailto:support@socure.com). |
+| `useCaseKey`     | Optional     | Deploys a customized Capture App flow on a per-transaction basis. Replace the `customer_use_case_key` value with the name of the flow you created in [Admin Dashboard](https://developer.socure.com/docs/sdks/docv/capture-app/customize-capture-app). <br/><br/> - If this field is empty, the Capture App will use the flow marked as **Default** in Admin Dashboard. <br/> - If the value provided is incorrect, the SDK will return an `Invalid Request` error. |
+
+>Note: We recommend including as much consumer PII in the body of the request as possible to return the most accurate results. 
+
+```bash
+curl --location 'https://service.socure.com/api/5.0/documents/request' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: SocureApiKey a182150a-363a-4f4a-xxxx-xxxxxxxxxxxx' \
+--data '{
+  "config": {
+    "useCaseKey": "customer_use_case_key", 
+    ...
+  },
+  "firstName": "Dwayne",
+  "surName": "Denver",
+  "dob": "1975-04-02",
+  "mobileNumber": "+13475550100",
+  "physicalAddress": "200 Key Square St",
+  "physicalAddress2": null,
+  "city": "Brownsville",
+  "state": "TN",
+  "zip": "38012",
+  "country": "US"
+}'
+```
+
+2. When you receive the API response, collect the `docvTransactionToken`. This value is required to initialize the DocV Android SDK and fetch the DocV results. 
+
+```json
+{
+  "referenceId": "123ab45d-2e34-46f3-8d17-6f540ae90303",
+    "data": {
+      "eventId": "zoYgIxEZUbXBoocYAnbb5DrT",
+      "customerUserId": "121212",
+      "docvTransactionToken" : "78d1c86d-03a3-4e11-b837-71a31cb44142", 
+      "qrCode": "data:image/png;base64,iVBO......K5CYII=",
+      "url": "https://verify-v2.socure.com/#/t/c5e71062-26d5-478c-8441-b434fcc565d0"
+    }
+}
+```
+
+### Fetch the verification results with ID+
 
 When the consumer successfully completes the document capture and upload process, call the ID+ endpoint to fetch the results. See the [API Reference documentation](https://developer.socure.com/reference#tag/ID+/operation/ID+) on DevHub for more information. 
 
@@ -475,9 +632,9 @@ When the consumer successfully completes the document capture and upload process
 | Service | Used by | Purpose |
 |---|---|---|
 | Socure Maven repository (`https://sdk.socure.com`) | Your build | Hosts the `com.socure.android:docv-capture` artifact. |
-| Socure Document Request API (`https://service.socure.com/api/5.0/documents/request`) | Your backend (the sample app calls it directly for demo purposes only) | Generates the `docvTransactionToken`. See [Step 1](#step-1-generate-a-transaction-token-and-configure-the-capture-app). |
+| RiskOS Evaluation API (`https://riskos.socure.com/api/evaluation`; sandbox: `https://riskos.sandbox.socure.com/api/evaluation`) | Your backend (the sample app calls the sandbox directly for demo purposes only) | Creates the evaluation and returns the `docvTransactionToken` ([Step 1](#step-1-generate-a-transaction-token-and-configure-the-capture-app)) and the verification results ([Step 3](#step-3-receive-the-verification-results)). Requires a RiskOS API key. |
 | Socure DocV services (commercial or SocureGov) | DocV SDK | Session initiation and document upload during the capture flow. |
-| Socure ID+ API | Your backend | Fetches the verification results. See [Step 3](#step-3-fetch-the-verification-results). |
+| Socure Document Request API and ID+ API (`https://service.socure.com`) | Your backend, existing ID+ integrations only | Generates the `docvTransactionToken` and fetches the verification results for ID+ integrations. See [Existing ID+ customers](#existing-id-customers). |
 | Datadog (US1; US1-FED for SocureGov sessions) | DocV SDK v5.7.0 or later | Diagnostic telemetry sent to Socure. See [Datadog telemetry](#upgrading-to-android-docv-sdk-v570-or-later-datadog-telemetry). |
 
 ### Libraries
@@ -502,15 +659,17 @@ The `sample-app/` directory contains a working Android project that mirrors the 
 - JDK 17
 - Android SDK Platform 36 (Android Studio, or the Android SDK command-line tools with `ANDROID_HOME` set)
 - A physical device or emulator running Android 6.0 (API 23) or later, with a camera
-- A valid ID+ key and SDK key, with your IP address on the allowlist. See [Getting started](#getting-started).
+- A RiskOS sandbox API key and SDK key, and a RiskOS workflow with DocV set up. See [Getting started](#getting-started).
 
 The Gradle wrapper (Gradle 8.14.3) is included in `sample-app/`, so you don't need to install Gradle separately. The project uses Android Gradle Plugin 8.12.3 and Kotlin 2.1.0.
 
 ### Steps
 
-1. In `sample-app/app/src/main/java/com/socure/docv/sdk/sample/MainActivity.kt`, replace `YOUR_ID_PLUS_KEY` and `YOUR_PUBLIC_KEY` with your ID+ key and SDK key.
+1. In `sample-app/app/src/main/java/com/socure/docv/sdk/sample/MainActivity.kt`, replace `YOUR_RISKOS_API_KEY` with your RiskOS API key, `YOUR_PUBLIC_KEY` with your SDK key, and `YOUR_WORKFLOW_NAME` with the name of your RiskOS workflow.
 
-   > **Warning:** The sample app calls the Document Request endpoint directly from the device, which embeds your ID+ key in the app. This is for demonstration only. In production, generate the transaction token from your backend as described in [Step 1](#step-1-generate-a-transaction-token-and-configure-the-capture-app). Do not commit real keys.
+   The sample app calls the RiskOS sandbox. To call production instead, set `BASE_URL` to `RISKOS_PRODUCTION_URL` in `sample-app/app/src/main/java/com/socure/docv/sdk/sample/Api.kt`, and use your production keys.
+
+   > **Warning:** The sample app calls the Evaluation endpoint directly from the device, which embeds your RiskOS API key in the app. This is for demonstration only. In production, generate the transaction token from your backend as described in [Step 1](#step-1-generate-a-transaction-token-and-configure-the-capture-app). Do not commit real keys.
 
 2. Build and install the debug build on a connected device or emulator:
 
@@ -521,11 +680,17 @@ The Gradle wrapper (Gradle 8.14.3) is included in `sample-app/`, so you don't ne
 
    Alternatively, open the `sample-app/` directory in Android Studio and run the `app` configuration.
 
-3. Open **DocV Sample** and tap **Start Socure DocV SDK**. The app requests camera permission if needed, fetches a transaction token, and launches the capture flow. The result is shown in a toast and logged under the `MainActivity` tag.
+3. Open **DocV Sample** and tap **Start Socure DocV SDK**. The app requests camera permission if needed, creates a RiskOS evaluation to get a transaction token, and launches the capture flow. The result is shown in a toast and logged under the `MainActivity` tag.
 
 ## Run tests
 
-The sample app has no automated tests. It is a minimal integration example, so `./gradlew test` and `./gradlew connectedAndroidTest` run no tests.
+The sample app has JVM unit tests for its RiskOS Evaluation client in `sample-app/app/src/test/`. They check the request body and headers, how the `docvTransactionToken` is read from the response, and that debug logs show neither the API key nor the request and response bodies. They need no device, keys, or network access. Run them from the `sample-app/` directory:
+
+```bash
+./gradlew test
+```
+
+There are no instrumented tests, so `./gradlew connectedAndroidTest` runs no tests.
 
 To check the sample app, build it from the `sample-app/` directory:
 
