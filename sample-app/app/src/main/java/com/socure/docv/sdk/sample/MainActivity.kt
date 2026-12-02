@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     )
                     .docvTransactionToken()
-                    ?: error("No SocureDocRequest enrichment in the evaluation response")
+                    ?: error("No docvTransactionToken in the evaluation response")
             }.onSuccess { docvTransactionToken ->
                 startForResult.launch(
                     SocureSdk.getIntent(
