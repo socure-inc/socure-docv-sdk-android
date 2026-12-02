@@ -269,49 +269,39 @@ To initiate the verification process, generate a transaction token (`docvTransac
 | Sandbox     | `https://riskos.sandbox.socure.com/api/evaluation` |
 | Production  | `https://riskos.socure.com/api/evaluation`         |
 
-Send your RiskOS API key as a Bearer token in the `Authorization` header, and specify the following information in the `data.individual.docv.config` object:
+Send your RiskOS API key as a Bearer token in the `Authorization` header. An empty `docv` object, as in the example below, starts the Capture App flow marked **Default** in RiskOS. To change the flow or the language, add a `config` object to `data.individual.docv` with the following optional fields:
 
 | Parameter   | Required | Description                                                                                                                                                                                                                                                                                                                                                     |
 |------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `language`       | Optional     | Determines the [language package](https://help.socure.com/riskos/docs/language-options) for the UI text on the Capture App. If you send `auto` as the language parameter, the Capture App uses the device's default language as the language to display the Capture App.  <br/><br/> **Note**: Socure can quickly add support for new language requirements. For more information, contact [support@socure.com](mailto:support@socure.com). |
 | `use_case_key`   | Optional     | Deploys a customized Capture App flow on a per-transaction basis. Replace the `customer_use_case_key` value with the name of the flow you created in [RiskOS](https://help.socure.com/riskos/docs/capture-app). <br/><br/> - If this field is empty, the Capture App will use the flow marked as **Default** in RiskOS. <br/> - If the value provided is incorrect, the SDK will return an `Invalid Request` error. |
 
+```json
+"docv": {
+  "config": {
+    "use_case_key": "customer_use_case_key",
+    "language": "auto"
+  }
+}
+```
+
 The top-level `id` must be unique for each evaluation, because RiskOS treats a request with a reused `id` as a re-run. The `timestamp` must be in RFC 3339 format.
 
->Note: We recommend including as much consumer PII in the body of the request as possible to return the most accurate results. For the complete server-to-server flow and the full `docv.config` payload for every flow type, see [DocV Integration](https://help.socure.com/riskos/docs/docv-sdk-integration) in the RiskOS documentation.
+>Note: We recommend including as much consumer PII in `data.individual` as possible to return the most accurate results. For the complete server-to-server flow and the full `docv.config` payload for every flow type, see [DocV Integration](https://help.socure.com/riskos/docs/docv-sdk-integration) in the RiskOS documentation.
+
+The following example creates an evaluation that uses the default flow:
 
 ```bash
 curl --location 'https://riskos.socure.com/api/evaluation' \
---header 'accept: application/json' \
---header 'authorization: Bearer YOUR_API_KEY' \
---header 'content-type: application/json' \
---header 'X-API-Version: 2025-01-01.orion' \
---data-raw '{
-  "id": "onb-12345",
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer YOUR_API_KEY' \
+--data '{
   "workflow": "consumer_onboarding",
-  "timestamp": "2025-01-08T14:57:42.089Z",
+  "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
+  "timestamp": "2026-03-06T14:30:00.000Z",
   "data": {
     "individual": {
-      "id": "9876543",
-      "given_name": "John",
-      "family_name": "Doe",
-      "national_id": "000-10-0007",
-      "date_of_birth": "2002-07-28",
-      "email": "johndoe@gmail.com",
-      "phone_number": "+13475550100",
-      "docv": {
-        "config": {
-          "use_case_key": "customer_use_case_key",
-          "language": "en-us"
-        }
-      },
-      "address": {
-        "line_1": "200 Key Square St",
-        "locality": "Brownsville",
-        "major_admin_division": "TN",
-        "country": "US",
-        "postal_code": "38012"
-      }
+      "docv": {}
     }
   }
 }'
@@ -323,7 +313,7 @@ curl --location 'https://riskos.socure.com/api/evaluation' \
 
 ```json
 {
-  "id": "onb-12345",
+  "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
   "workflow": "consumer_onboarding",
   "eval_id": "500c6b88-9f5c-4d62-9422-163a59a343fe",
   "decision": "REVIEW",
@@ -522,9 +512,7 @@ After the consumer finishes the document capture and upload process, RiskOS resu
 ```bash
 curl --request GET \
 --url 'https://riskos.socure.com/api/evaluation/YOUR_EVAL_ID' \
---header 'accept: application/json' \
---header 'authorization: Bearer YOUR_API_KEY' \
---header 'X-API-Version: 2025-01-01.orion'
+--header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
 Both methods return the same result schema. Match the `eval_id` to the evaluation that you stored, then route the consumer on the top-level workflow `decision` (`ACCEPT`, `REJECT`, or `REVIEW`). Do not route on the nested DocV module decision (`documentVerification.decision.value`).
@@ -536,7 +524,7 @@ Both methods return the same result schema. Match the `eval_id` to the evaluatio
   "event_at": "2025-07-17T01:20:01Z",
   "data": {
     "eval_id": "500c6b88-9f5c-4d62-9422-163a59a343fe",
-    "id": "onb-12345",
+    "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
     "workflow": "consumer_onboarding",
     "eval_status": "evaluation_completed",
     "decision": "ACCEPT",
