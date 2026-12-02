@@ -355,11 +355,11 @@ allprojects {
 }
 ```
 
-In your module level `build.gradle` file, add the following Socure DocV SDK dependency. The example uses the latest DocV Android SDK version, `5.7.0`; replace it if you need a different version:
+In your module level `build.gradle` file, add the following Socure DocV SDK dependency. The example uses the latest DocV Android SDK version, `5.7.2`; replace it if you need a different version:
 
 ```gradle
 dependencies {
-    implementation 'com.socure.android:docv-capture:5.7.0'
+    implementation 'com.socure.android:docv-capture:5.7.2'
 }
 ```
 
