@@ -289,7 +289,7 @@ The top-level `id` must be unique for each evaluation, because RiskOS treats a r
 
 >Note: We recommend including as much consumer PII in `data.individual` as possible to return the most accurate results. For the complete server-to-server flow and the full `docv.config` payload for every flow type, see [DocV Integration](https://help.socure.com/riskos/docs/docv-sdk-integration) in the RiskOS documentation.
 
-The following example creates an evaluation that uses the default flow:
+The following example creates an evaluation in production that uses the default flow. Replace `consumer_onboarding` with the name of your RiskOS workflow, and send a new `id` with each request. To test in sandbox, use the sandbox endpoint and sandbox keys.
 
 ```bash
 curl --location 'https://riskos.socure.com/api/evaluation' \
@@ -437,7 +437,7 @@ The following table lists the arguments passed to the `startForResult.launch` fu
 
 | Parameter                | Type    | Description                                                                                                                                                                                                                                            |
 |--------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `docvTransactionToken`    | String  | The transaction token retrieved from the API response of the [`/api/evaluation`](https://help.socure.com/riskos/reference/postevaluation) endpoint. Required to initiate the document verification session. |
+| `docvTransactionToken`    | String  | The transaction token from the `SocureDocRequest` enrichment of the [`/api/evaluation`](https://help.socure.com/riskos/reference/postevaluation) response. See [Call the Evaluation endpoint](#call-the-evaluation-endpoint). Required to initiate the document verification session. |
 | `SDKKey`                 | String  | The unique SDK key obtained from the **API & SDK Keys** page in RiskOS ([Sandbox](https://riskos.sandbox.socure.com/developers/key-management), [Production](https://riskos.socure.com/developers/key-management)) used to authenticate the SDK.                                                                                                      |
 | `useSocureGov`            | Boolean | A Boolean flag indicating whether to use the GovCloud environment. It defaults to `false`. This is only applicable for customers provisioned in the SocureGov environment.                                                                             |
 
@@ -515,13 +515,13 @@ curl --request GET \
 --header 'Authorization: Bearer YOUR_API_KEY'
 ```
 
-Both methods return the same result schema. Match the `eval_id` to the evaluation that you stored, then route the consumer on the top-level workflow `decision` (`ACCEPT`, `REJECT`, or `REVIEW`). Do not route on the nested DocV module decision (`documentVerification.decision.value`).
+Both methods return the same evaluation fields, in different places. The GET response returns them at the top level, as the `POST` response does. The webhook wraps them in a `data` object next to `event_type` and `event_id`, as in the example below. Match the `eval_id` to the evaluation that you stored, then route the consumer on the workflow `decision` (`ACCEPT`, `REJECT`, or `REVIEW`): `decision` in the GET response, `data.decision` in the webhook. Do not route on the nested DocV module decision (`documentVerification.decision.value`).
 
 ```json
 {
   "event_type": "evaluation_completed",
   "event_id": "3b31289c-2d4a-4107-80bc-dda63031d5a0",
-  "event_at": "2025-07-17T01:20:01Z",
+  "event_at": "2026-03-06T14:41:05Z",
   "data": {
     "eval_id": "500c6b88-9f5c-4d62-9422-163a59a343fe",
     "id": "a35404df-f57b-44db-823b-a9f22d5ea3dc",
